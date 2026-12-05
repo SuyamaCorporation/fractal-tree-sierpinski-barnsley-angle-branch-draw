@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>フラクタル木・シェルピンスキー・バーンズリー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background: #0f172a; color: #e2e8f0; }
+  canvas { display: block; }
+  input[type=range] { accent-color: #6366f1; }
+  input[type=color] { border: none; background: transparent; cursor: pointer; width: 36px; height: 28px; padding: 2px; }
+  .btn { transition: all 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .tab-btn { transition: all 0.15s; border-bottom: 2px solid transparent; }
+  .tab-btn.active { border-bottom-color: #6366f1; color: #6366f1; }
+  #canvas-wrap { background: #0a0a1a; border-radius: 8px; overflow: hidden; }
+  .control-row { display: flex; align-items: center; gap: 8px; }
+  .label-sm { font-size: 11px; color: #94a3b8; min-width: 80px; }
+  .val-badge { font-size: 12px; font-weight: bold; background: #1e293b; padding: 1px 7px; border-radius: 4px; min-width: 36px; text-align: center; }
+</style>
+</head>
+<body class="min-h-screen p-4">
+<div class="max-w-5xl mx-auto">
+  <h1 class="text-2xl font-bold text-indigo-400 mb-1">フラクタル ジェネレーター</h1>
+  <p class="text-sm text-slate-400 mb-3">フラクタル木 / シェルピンスキー三角形 / バーンズリーシダ をリアルタイムで描画</p>
+
+  <!-- Tab -->
+  <div class="flex gap-4 mb-4 border-b border-slate-700 pb-1">
+    <button class="tab-btn active text-sm font-semibold pb-1 px-1" data-tab="tree" role="tab" aria-selected="true">フラクタル木</button>
+    <button class="tab-btn text-sm font-semibold pb-1 px-1 text-slate-400" data-tab="sierpinski" role="tab" aria-selected="false">シェルピンスキー</button>
+    <button class="tab-btn text-sm font-semibold pb-1 px-1 text-slate-400" data-tab="barnsley" role="tab" aria-selected="false">バーンズリーシダ</button>
+  </div>
+
+  <div class="flex flex-col lg:flex-row gap-4">
+    <!-- Controls -->
+    <div class="lg:w-64 flex-shrink-0 space-y-3">
+
+      <!-- Tree controls -->
+      <div id="ctrl-tree" class="space-y-2">
+        <div class="control-row">
+          <span class="label-sm">分岐角度</span>
+          <input type="range" id="tree-angle" min="5" max="90" value="30" class="flex-1" aria-label="分岐角度">
+          <span class="val-badge text-yellow-300" id="tree-angle-val">30</span>
+        </div>
+        <div class="control-row">
+          <span class="label-sm">分岐数</span>
+          <input type="range" id="tree-branches" min="2" max="5" value="2" class="flex-1" aria-label="分岐数">
+          <span class="val-badge text-green-300" id="tree-branches-val">2</span>
+        </div>
+        <div class="control-row">
+          <span class="label-sm">深度</span>
+          <input type="range" id="tree-depth" min="1" max="12" value="8" class="flex-1" aria-label="深度">
+          <span class="val-badge text-blue-300" id="tree-depth-val">8</span>
+        </div>
+        <div class="control-row">
+          <span class="label-sm">長さ比</span>
+          <input type="range" id="tree-ratio" min="40" max="85" value="68" class="flex-1" aria-label="枝の長さ比">
+          <span class="val-badge text-purple-300" id="tree-ratio-val">0.68</span>
+        </div>
+        <div class="control-row">
+          <span class="label-sm">幹色</span>
+          <input type="color" id="tree-trunk-color" value="#8b5e3c" aria-label="幹の色">
+          <span class="label-sm">葉色</span>
+          <input type="color" id="tree-leaf-color" value="#22c55e" aria-label="葉の色">
+        </div>
+      </div>
+
+      <!-- Sierpinski controls -->
+      <div id="ctrl-sierpinski" class="hidden space-y-2">
+        <div class="control-row">
+          <span class="label-sm">深度</span>
+          <input type="range" id="sier-depth" min="0" max="8" value="5" class="flex-1" aria-label="深度">
+          <span class="val-badge text-blue-300" id="sier-depth-val">5</span>
+        </div>
+        <div class="control-row">
+          <span class="label-sm">色A</span>
+          <input type="color" id="sier-color-a" value="#6366f1" aria-label="色A">
+          <span class="label-sm">色B</span>
+          <input type="color" id="sier-color-b" value="#ec4899" aria-label="色B">
+        </div>
+        <div class="control-row">
+          <span class="label-sm">色C</span>
+          <input type="color" id="sier-color-c" value="#f59e0b" aria-label="色C">
+        </div>
+      </div>
+
+      <!-- Barnsley controls -->
+      <div id="ctrl-barnsley" class="hidden space-y-2">
+        <div class="control-row">
+          <span class="label-sm">反復数</span>
+          <input type="range" id="barn-iter" min="1000" max="50000" value="20000" step="1000" class="flex-1" aria-label="反復点数">
+          <span class="val-badge text-green-300" id="barn-iter-val">20k</span>
+        </div>
+        <div class="control-row">
+          <span class="label-sm">色から</span>
+          <input type="color" id="barn-color-start" value="#22c55e" aria-label="グラデーション開始色">
+          <span class="label-sm">色まで</span>
+          <input type="color" id="barn-color-end" value="#86efac" aria-label="グラデーション終了色">
+        </div>
+      </div>
+
+      <button id="btn-redraw" class="btn w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm py-2 rounded font-semibold" aria-label="再描画">再描画</button>
+      <button id="btn-svg-export" class="btn w-full bg-cyan-700 hover:bg-cyan-600 text-white text-sm py-2 rounded" aria-label="SVGエクスポート">SVG エクスポート</button>
+    </div>
+
+    <!-- Canvas -->
+    <div class="flex-1">
+      <div id="canvas-wrap">
+        <canvas id="fractal-canvas" aria-label="フラクタル描画"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('fractal-canvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvas-wrap');
+
+let currentTab = 'tree';
+let svgPaths = [];
+
+function getSize() {
+  const w = wrap.clientWidth || 640;
+  const h = Math.min(560, Math.max(360, window.innerHeight - 280));
+  return { w, h };
+}
+
+function resizeCanvas() {
+  const { w, h } = getSize();
+  canvas.width = w;
+  canvas.height = h;
+}
+
+// --- Fractal Tree ---
+function drawTree() {
+  resizeCanvas();
+  ctx.fillStyle = '#0a0a1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  svgPaths = [];
+
+  const angle = parseInt(document.getElementById('tree-angle').value) * Math.PI / 180;
+  const branches = parseInt(document.getElementById('tree-branches').value);
+  const depth = parseInt(document.getElementById('tree-depth').value);
+  const ratio = parseInt(document.getElementById('tree-ratio').value) / 100;
+  const trunkColor = document.getElementById('tree-trunk-color').value;
+  const leafColor = document.getElementById('tree-leaf-color').value;
+  const baseLen = canvas.height * 0.22;
+
+  function branch(x, y, len, ang, d) {
+    if (d < 0 || len < 0.5) return;
+    const nx = x + len * Math.sin(ang);
+    const ny = y - len * Math.cos(ang);
+    const t = d / depth;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(nx, ny);
+    ctx.strokeStyle = lerpColor(leafColor, trunkColor, t);
+    ctx.lineWidth = Math.max(0.5, (d / depth) * 4);
+    ctx.stroke();
+    svgPaths.push({ x1: x, y1: y, x2: nx, y2: ny, color: lerpColor(leafColor, trunkColor, t), w: Math.max(0.5, (d/depth)*4) });
+
+    if (branches === 2) {
+      branch(nx, ny, len * ratio, ang - angle, d - 1);
+      branch(nx, ny, len * ratio, ang + angle, d - 1);
+    } else {
+      const spread = angle * (branches - 1) / 2;
+      for (let i = 0; i < branches; i++) {
+        branch(nx, ny, len * ratio, ang - spread + angle * i, d - 1);
+      }
+    }
+  }
+
+  branch(canvas.width / 2, canvas.height - 10, baseLen, 0, depth);
+}
+
+function lerpColor(a, b, t) {
+  const ar = parseInt(a.slice(1,3),16), ag = parseInt(a.slice(3,5),16), ab = parseInt(a.slice(5,7),16);
+  const br = parseInt(b.slice(1,3),16), bg = parseInt(b.slice(3,5),16), bb = parseInt(b.slice(5,7),16);
+  const r = Math.round(ar + (br-ar)*t), g = Math.round(ag + (bg-ag)*t), bl2 = Math.round(ab + (bb-ab)*t);
+  return `rgb(${r},${g},${bl2})`;
+}
+
+// --- Sierpinski ---
+function drawSierpinski() {
+  resizeCanvas();
+  ctx.fillStyle = '#0a0a1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const depth = parseInt(document.getElementById('sier-depth').value);
+  const colors = [
+    document.getElementById('sier-color-a').value,
+    document.getElementById('sier-color-b').value,
+    document.getElementById('sier-color-c').value,
+  ];
+  const W = canvas.width, H = canvas.height;
+  const margin = 20;
+  const ax = W/2, ay = margin;
+  const bx = margin, by = H - margin;
+  const cx = W - margin, cy = H - margin;
+
+  function tri(ax, ay, bx, by, cx, cy, d) {
+    if (d === 0) {
+      ctx.beginPath();
+      ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy);
+      ctx.closePath();
+      ctx.fillStyle = colors[Math.abs(Math.round(ax + ay)) % 3];
+      ctx.fill();
+      return;
+    }
+    const mx1 = (ax+bx)/2, my1 = (ay+by)/2;
+    const mx2 = (bx+cx)/2, my2 = (by+cy)/2;
+    const mx3 = (ax+cx)/2, my3 = (ay+cy)/2;
+    tri(ax, ay, mx1, my1, mx3, my3, d-1);
+    tri(mx1, my1, bx, by, mx2, my2, d-1);
+    tri(mx3, my3, mx2, my2, cx, cy, d-1);
+  }
+
+  tri(ax, ay, bx, by, cx, cy, depth);
+}
+
+// --- Barnsley Fern ---
+function drawBarnsley() {
+  resizeCanvas();
+  ctx.fillStyle = '#0a0a1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const iters = parseInt(document.getElementById('barn-iter').value);
+  const colorStart = document.getElementById('barn-color-start').value;
+  const colorEnd = document.getElementById('barn-color-end').value;
+  const W = canvas.width, H = canvas.height;
+
+  // IFS coefficients for Barnsley fern
+  const transforms = [
+    { a:0, b:0, c:0, d:0.16, e:0, f:0, p:0.01 },
+    { a:0.85, b:0.04, c:-0.04, d:0.85, e:0, f:1.6, p:0.85 },
+    { a:0.2, b:-0.26, c:0.23, d:0.22, e:0, f:1.6, p:0.07 },
+    { a:-0.15, b:0.28, c:0.26, d:0.24, e:0, f:0.44, p:0.07 },
+  ];
+
+  let x = 0, y = 0;
+  const imgData = ctx.createImageData(W, H);
+  const data = imgData.data;
+
+  const sr = parseInt(colorStart.slice(1,3),16), sg = parseInt(colorStart.slice(3,5),16), sb = parseInt(colorStart.slice(5,7),16);
+  const er = parseInt(colorEnd.slice(1,3),16), eg = parseInt(colorEnd.slice(3,5),16), eb = parseInt(colorEnd.slice(5,7),16);
+
+  for (let i = 0; i < iters; i++) {
+    const r = Math.random();
+    let cumP = 0, t = transforms[0];
+    for (const tr of transforms) { cumP += tr.p; if (r < cumP) { t = tr; break; } }
+    const nx = t.a*x + t.b*y + t.e;
+    const ny = t.c*x + t.d*y + t.f;
+    x = nx; y = ny;
+
+    const px = Math.round((x + 2.5) / 5.5 * W);
+    const py = Math.round((1 - y / 10.5) * H);
+    if (px >= 0 && px < W && py >= 0 && py < H) {
+      const frac = y / 10.5;
+      const idx = (py * W + px) * 4;
+      data[idx] = Math.round(sr + (er-sr)*frac);
+      data[idx+1] = Math.round(sg + (eg-sg)*frac);
+      data[idx+2] = Math.round(sb + (eb-sb)*frac);
+      data[idx+3] = 255;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function draw() {
+  if (currentTab === 'tree') drawTree();
+  else if (currentTab === 'sierpinski') drawSierpinski();
+  else drawBarnsley();
+}
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.classList.add('text-slate-400'); b.setAttribute('aria-selected','false'); });
+    btn.classList.add('active'); btn.classList.remove('text-slate-400'); btn.setAttribute('aria-selected','true');
+    ['tree','sierpinski','barnsley'].forEach(t => document.getElementById('ctrl-'+t).classList.add('hidden'));
+    document.getElementById('ctrl-'+currentTab).classList.remove('hidden');
+    draw();
+  });
+});
+
+// Control listeners
+function addLiveListener(id, valId, transform, draw) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', e => {
+    const v = transform ? transform(e.target.value) : e.target.value;
+    if (valId) document.getElementById(valId).textContent = v;
+    draw();
+  });
+}
+
+addLiveListener('tree-angle', 'tree-angle-val', v => v, draw);
+addLiveListener('tree-branches', 'tree-branches-val', v => v, draw);
+addLiveListener('tree-depth', 'tree-depth-val', v => v, draw);
+addLiveListener('tree-ratio', 'tree-ratio-val', v => (v/100).toFixed(2), draw);
+document.getElementById('tree-trunk-color').addEventListener('input', draw);
+document.getElementById('tree-leaf-color').addEventListener('input', draw);
+
+addLiveListener('sier-depth', 'sier-depth-val', v => v, draw);
+document.getElementById('sier-color-a').addEventListener('input', draw);
+document.getElementById('sier-color-b').addEventListener('input', draw);
+document.getElementById('sier-color-c').addEventListener('input', draw);
+
+addLiveListener('barn-iter', 'barn-iter-val', v => (v/1000)+'k', draw);
+document.getElementById('barn-color-start').addEventListener('input', draw);
+document.getElementById('barn-color-end').addEventListener('input', draw);
+
+document.getElementById('btn-redraw').addEventListener('click', draw);
+
+document.getElementById('btn-svg-export').addEventListener('click', () => {
+  const { w, h } = getSize();
+  let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" style="background:#0a0a1a">`;
+  if (currentTab === 'tree') {
+    svgPaths.forEach(p => {
+      svgContent += `<line x1="${p.x1.toFixed(1)}" y1="${p.y1.toFixed(1)}" x2="${p.x2.toFixed(1)}" y2="${p.y2.toFixed(1)}" stroke="${p.color}" stroke-width="${p.w.toFixed(1)}"/>`;
+    });
+  } else {
+    svgContent += `<image href="${canvas.toDataURL()}" width="${w}" height="${h}"/>`;
+  }
+  svgContent += '</svg>';
+  const blob = new Blob([svgContent], {type:'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fractal-${currentTab}-${Date.now()}.svg`;
+  a.click();
+});
+
+window.addEventListener('resize', draw);
+draw();
+</script>
+</body>
+</html>
